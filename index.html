@@ -19,7 +19,7 @@
   <div class="card">
     <h2>ABSENSI SEMINAR</h2>
     <p>Arahkan kamera ke QR Code peserta</p>
-    <button class="btn-sound" type="button" onclick="bunyiNotif(true)">Tes / Aktifkan Suara</button>
+    <button class="btn-sound" type="button" onclick="ucapkan('Selamat datang')">Tes Suara Selamat Datang</button>
     <div id="reader"></div>
     <div id="hasil"></div>
   </div>
@@ -29,7 +29,26 @@
     let kunci = false;
     let audioCtx = null;
 
+    function ucapkan(teks) {
+      try {
+        if (!('speechSynthesis' in window)) return false;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(teks);
+        utter.lang = 'id-ID';
+        utter.rate = 1.05;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function bunyiNotif(ok) {
+      if (ok) {
+        const bisaSuara = ucapkan('Selamat datang');
+        if (bisaSuara) return;
+      }
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
@@ -54,19 +73,19 @@
       } catch (_) {}
     }
 
-    function tampil(ok, teks) {
+    function tampil(ok, teks, bunyi = true) {
       const el = document.getElementById('hasil');
       el.style.display = 'block';
       el.className = ok ? 'ok' : 'err';
       el.innerText = teks;
-      bunyiNotif(Boolean(ok));
+      if (bunyi) bunyiNotif(Boolean(ok));
     }
 
     async function kirimKode(kode) {
       const bersih = String(kode || '').trim();
       if (!bersih || kunci) return;
       kunci = true;
-      tampil(true, 'Memproses: ' + bersih + '...');
+      tampil(true, 'Memproses: ' + bersih + '...', false);
 
       try {
         const resp = await fetch(API_URL, {
@@ -76,9 +95,9 @@
         });
         const teks = await resp.text();
         const data = JSON.parse(teks);
-        tampil(Boolean(data.ok), data.pesan || 'Selesai');
+        tampil(Boolean(data.ok), data.pesan || 'Selesai', true);
       } catch (err) {
-        tampil(false, 'Gagal terhubung: ' + err.message);
+        tampil(false, 'Gagal terhubung: ' + err.message, true);
       } finally {
         setTimeout(() => { kunci = false; }, 2500);
       }
